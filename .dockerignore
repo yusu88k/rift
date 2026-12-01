@@ -1,0 +1,14 @@
+node_modules
+dist
+legacy
+artifacts
+.git
+*.pdf
+.claude
+.cursor
+.agent
+.codebuddy
+.joycode
+.zed
+.gemini
+.qoder

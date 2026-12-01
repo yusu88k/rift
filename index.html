@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RIFT — Arena FPS</title>
+  <meta name="description" content="Tarayıcıda hızlı, bloklu arena FPS. 5 harita, 10 silah, botlarla ya da arkadaşlarınla oyna. İndirme yok." />
+  <meta name="theme-color" content="#0b0f15" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="RIFT — Arena FPS" />
+  <meta property="og:description" content="Hızlı, bloklu arena FPS. Tarayıcıda anında oyna." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="icons/icon-512.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="/src/client/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="viewport"></div>
+
+    <!-- ======================= MAIN MENU ======================= -->
+    <section id="menu" class="screen lobby">
+      <div class="menu-shade"></div>
+      <aside class="lobby-side">
+        <header class="brand">
+          <h1>RIFT<span>/</span></h1>
+          <p>Hızlı. Bloklu. Acımasız.</p>
+        </header>
+
+        <div class="profile-card">
+          <div class="avatar" id="avatar" aria-hidden="true"><i></i></div>
+          <div class="pc-main">
+            <input id="name-input" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Takma adın" aria-label="Takma ad" />
+            <div class="pc-level"><b id="pc-level">SV 1</b><i class="bar"><i id="pc-xp"></i></i></div>
+            <small id="pc-xptext" class="pc-xptext"></small>
+          </div>
+        </div>
+        <div class="pc-row">
+          <span class="coins" title="Kredi — maçlarda kazanılır, DOLAP'ta harcanır"><i>₵</i><b id="pc-coins">0</b></span>
+          <button id="btn-account" class="link account-btn"><span id="acc-state">Misafir</span> · <u id="acc-action">Giriş yap</u></button>
+        </div>
+        <dl class="pc-stats" id="pc-stats"></dl>
+
+        <div class="play">
+          <button id="btn-quick" class="btn primary"><b>HEMEN OYNA</b><small id="quick-sub">Sunucu aranıyor…</small></button>
+          <button id="btn-offline" class="btn"><b>BOTLARLA OYNA</b><small>Çevrimdışı · <span id="bot-sum">5 bot</span></small></button>
+          <button id="btn-tutorial" class="btn small tut">EĞİTİM <span id="tut-badge" class="badge">YENİ</span></button>
+          <p id="menu-error" class="error" role="alert"></p>
+        </div>
+
+        <nav class="menu-links">
+          <button id="btn-settings" class="link">Ayarlar</button>
+          <button id="btn-controls" class="link">Kontroller</button>
+        </nav>
+      </aside>
+
+      <div class="lobby-hero" aria-hidden="true">
+        <div class="hero-name"><b id="hero-name">Oyuncu</b><small id="hero-look">Standart · Saç</small></div>
+        <canvas id="hero-canvas"></canvas>
+        <div class="hero-weapon" id="hero-weapon">VK-12</div>
+      </div>
+
+      <main class="lobby-main">
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="play" class="on">OYNA</button>
+          <button role="tab" data-tab="arsenal">CEPHANELİK</button>
+          <button role="tab" data-tab="locker">DOLAP <span id="locker-new" class="badge"></span></button>
+          <button role="tab" data-tab="rooms">ODALAR <span id="rooms-count" class="badge dim"></span></button>
+        </nav>
+
+        <section class="tab" data-tab="play">
+          <div id="mode-cards" class="mode-cards"></div>
+          <div class="field">
+            <span>Harita <small class="note">(açık maçlar döngüdedir)</small></span>
+            <div id="map-pick" class="seg"></div>
+          </div>
+        </section>
+
+        <section class="tab hidden" data-tab="arsenal">
+          <div id="loadout" class="arsenal"></div>
+          <p class="note-line">Her doğuşta: ana silah + P-9 tabanca + bıçak + el bombası (G). Silah görünümleri DOLAP'ta.</p>
+        </section>
+
+        <section class="tab hidden" data-tab="locker">
+          <div class="seg locker-cats" id="locker-cats">
+            <button type="button" data-cat="outfit" class="on">KOSTÜM</button>
+            <button type="button" data-cat="hat">BAŞLIK</button>
+            <button type="button" data-cat="camo">SİLAH</button>
+            <button type="button" data-cat="color">RENK</button>
+          </div>
+          <div id="locker-grid" class="locker-grid"></div>
+          <div class="locker-bar"><span id="locker-msg" class="note-line">Bir eşyaya tıkla: karakterinde dene.</span><button id="locker-buy" class="btn small hidden">SATIN AL</button></div>
+        </section>
+
+        <section class="tab hidden" data-tab="rooms">
+          <div class="rooms-head"><b>Açık odalar</b><button id="btn-refresh" class="link">Yenile</button></div>
+          <div id="room-list" class="room-list"></div>
+          <div class="create-room">
+            <b>Özel oda</b>
+            <div class="row3">
+              <label>Mod <select id="cr-mode"><option value="ffa">Herkes tek</option><option value="tdm">Takım savaşı</option><option value="gungame">Gun Game</option><option value="koth">Bölge</option></select></label>
+              <label>Bot <select id="cr-bots"><option value="0">Yok</option><option value="2">2</option><option value="4">4</option><option value="6" selected>6</option><option value="8">8</option></select></label>
+              <label>Zorluk <select id="cr-skill"><option value="easy">Kolay</option><option value="normal" selected>Normal</option><option value="hard">Zor</option></select></label>
+            </div>
+            <div class="row">
+              <button id="btn-create" class="btn small">ODA AÇ</button>
+              <input id="code-input" class="code" maxlength="5" placeholder="KOD" autocomplete="off" spellcheck="false" aria-label="Oda kodu" />
+              <button id="btn-join" class="btn small">KATIL</button>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer class="menu-foot" id="menu-foot">FOUNDRY · DOCKS</footer>
+    </section>
+
+    <!-- ======================= SETTINGS ======================= -->
+    <section id="settings" class="modal hidden" role="dialog" aria-labelledby="settings-title">
+      <div class="panel">
+        <h2 id="settings-title">Ayarlar</h2>
+        <div class="grid">
+          <label>Fare hassasiyeti <output id="o-sens"></output><input id="s-sens" type="range" min="0.1" max="4" step="0.05" /></label>
+          <label>Nişan hassasiyeti <output id="o-adssens"></output><input id="s-adssens" type="range" min="0.2" max="2" step="0.05" /></label>
+          <label>Görüş açısı (FOV) <output id="o-fov"></output><input id="s-fov" type="range" min="80" max="120" step="1" /></label>
+          <label>Ses <output id="o-vol"></output><input id="s-vol" type="range" min="0" max="1" step="0.05" /></label>
+          <label>Müzik / ortam <output id="o-music"></output><input id="s-music" type="range" min="0" max="1" step="0.05" /></label>
+          <label>Grafik
+            <select id="s-quality"><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek</option></select>
+          </label>
+          <label>Bot sayısı (çevrimdışı) <output id="o-bots"></output><input id="s-bots" type="range" min="1" max="9" step="1" /></label>
+          <label>Bot zorluğu
+            <select id="s-skill"><option value="easy">Kolay</option><option value="normal">Normal</option><option value="hard">Zor</option></select>
+          </label>
+          <label>Nişangâh rengi <input id="s-xcolor" type="color" /></label>
+          <label class="check"><input id="s-assist" type="checkbox" /> Nişan yardımı (aim assist)</label>
+          <label>Nişan yardımı gücü <output id="o-assistpow"></output><input id="s-assistpow" type="range" min="0.1" max="1" step="0.05" /></label>
+          <label class="check"><input id="s-fps" type="checkbox" /> FPS / ping göster</label>
+          <label class="check"><input id="s-invert" type="checkbox" /> Fare Y eksenini ters çevir</label>
+        </div>
+        <p class="hint">Grafik ayarı bir sonraki maçta uygulanır.</p>
+        <button class="btn small close" data-close>Kapat</button>
+      </div>
+    </section>
+
+    <section id="controls" class="modal hidden" role="dialog" aria-labelledby="controls-title">
+      <div class="panel">
+        <h2 id="controls-title">Kontroller</h2>
+        <dl class="keys">
+          <dt>W A S D</dt><dd>Hareket</dd>
+          <dt>Fare</dt><dd>Bakış · Sol tık ateş · Sağ tık nişan</dd>
+          <dt>Space</dt><dd>Zıpla (basılı tut: bunny hop)</dd>
+          <dt>Shift</dt><dd>Koş (ateş ya da nişan koşuyu keser)</dd>
+          <dt>C / Ctrl</dt><dd>Eğil · koşarken bas: kayma</dd>
+          <dt>R</dt><dd>Şarjör</dd>
+          <dt>G · Orta tık</dt><dd>El bombası (7 sn bekleme)</dd>
+          <dt>1 2 3 · Q · Tekerlek</dt><dd>Silah değiştir</dd>
+          <dt>Tab</dt><dd>Skor tablosu</dd>
+          <dt>Enter</dt><dd>Sohbet</dd>
+          <dt>Esc</dt><dd>Menü</dd>
+        </dl>
+        <p class="hint">Havada A/D ile fareyi aynı yöne çevirerek hız kazanırsın (air strafe). Kayıp hemen zıplamak momentumu korur.</p>
+        <button class="btn small close" data-close>Kapat</button>
+      </div>
+    </section>
+
+    <!-- ======================= HUD ======================= -->
+    <section id="hud" class="hidden" aria-hidden="true">
+      <div id="vignette"></div>
+      <div id="dmgflash"></div>
+      <div id="killpulse"></div>
+      <div id="scope"><div class="reticle"></div></div>
+      <div id="tags"></div>
+      <div id="dmg-nums"></div>
+      <div id="dmg-ind"></div>
+
+      <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i></div>
+      <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+      <div id="reload-ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" /></svg></div>
+
+      <div id="top">
+        <div id="timer">8:00</div>
+        <div id="lead"><span id="my-rank">#1</span><span id="my-score">0</span><span class="sep">/</span><span id="limit">30</span></div>
+      </div>
+      <div id="killfeed"></div>
+      <div id="banner"></div>
+      <div id="xp-pops"></div>
+      <div id="tutorial" class="hidden"></div>
+      <div id="waypoint" style="display:none"><i></i></div>
+      <canvas id="radar" width="168" height="168"></canvas>
+
+      <div id="health">
+        <div class="hp-num"><span id="hp-num">100</span></div>
+        <div class="hp-bar"><i id="hp-fill"></i><i id="hp-ghost"></i></div>
+      </div>
+      <div id="weapon">
+        <div class="ammo"><span id="ammo-mag">30</span><span id="ammo-max">/30</span></div>
+        <div id="weapon-name">VK-12</div>
+        <div id="slots"></div>
+      </div>
+      <div id="speed"></div>
+      <div id="hint"></div>
+
+      <div id="chat">
+        <div id="chat-log"></div>
+        <input id="chat-input" maxlength="120" autocomplete="off" placeholder="Mesaj yaz, Enter ile gönder" />
+      </div>
+      <div id="netstat"></div>
+
+      <div id="death" class="hidden">
+        <div class="killed-by">Seni öldüren: <b id="killer-name"></b></div>
+        <div class="respawn">Yeniden doğuş <span id="respawn-t">3</span></div>
+        <div class="pick">Bir sonraki doğuş için silah: <span id="death-loadout"></span></div>
+      </div>
+
+      <div id="scoreboard" class="hidden">
+        <h3><span id="sb-map">FOUNDRY</span> <small id="sb-mode">Herkes tek</small><span id="sb-code"></span></h3>
+        <table><thead><tr><th>#</th><th>Oyuncu</th><th>K</th><th>Ö</th><th>K/Ö</th><th>Kafa</th><th>Ping</th></tr></thead><tbody id="sb-body"></tbody></table>
+      </div>
+
+      <div id="matchend" class="hidden">
+        <h2 id="me-title">MAÇ BİTTİ</h2>
+        <p id="me-winner"></p>
+        <table><thead><tr><th>#</th><th>Oyuncu</th><th>K</th><th>Ö</th><th>En iyi seri</th></tr></thead><tbody id="me-body"></tbody></table>
+        <p id="me-xp" class="mexp"></p>
+        <p class="next">Yeni maç <span id="me-t">10</span> sn içinde</p>
+      </div>
+    </section>
+
+    <section id="account" class="modal hidden" role="dialog" aria-labelledby="acc-title">
+      <div class="panel acc-panel">
+        <h2 id="acc-title">HESAP</h2>
+        <p class="note-line">Hesap açarsan seviyen, kredin ve dolabın her cihazda seninle gelir. Şifren sunucuda yalnızca güvenli özet olarak saklanır.</p>
+        <div class="seg" id="acc-mode"><button type="button" data-m="login" class="on">GİRİŞ</button><button type="button" data-m="register">KAYIT OL</button></div>
+        <form id="acc-form" autocomplete="on">
+          <label>Kullanıcı adı<input id="acc-name" name="username" maxlength="16" autocomplete="username" required /></label>
+          <label>Şifre<input id="acc-pass" name="password" type="password" maxlength="72" autocomplete="current-password" required /></label>
+          <p id="acc-error" class="error" role="alert"></p>
+          <div class="row"><button type="submit" class="btn small primary" id="acc-submit">GİRİŞ</button><button type="button" class="link" id="acc-close">Kapat</button></div>
+        </form>
+        <div id="acc-logged" class="hidden">
+          <p>Giriş yapıldı: <b id="acc-user"></b></p>
+          <div class="row"><button type="button" class="btn small" id="acc-logout">ÇIKIŞ YAP</button><button type="button" class="link" id="acc-close2">Kapat</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pause" class="modal hidden">
+      <div class="panel">
+        <h2>Duraklatıldı</h2>
+        <p id="pause-room" class="hint"></p>
+        <div class="field"><span>Ana silah (sonraki doğuş)</span><div id="pause-loadout" class="loadout compact"></div></div>
+        <div class="stack">
+          <button id="btn-resume" class="btn primary"><b>DEVAM ET</b></button>
+          <button id="btn-pause-settings" class="btn small">Ayarlar</button>
+          <button id="btn-leave" class="btn small danger">Maçtan çık</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="loading" class="hidden"><div class="spinner"></div><p id="loading-text">Yükleniyor…</p></div>
+    <div id="rotate-hint" class="hidden"><div class="phone-icon"></div><p>Telefonunu yan çevir</p></div>
+    <div id="toast" role="status"></div>
+  </div>
+  <script type="module" src="/src/client/main.js"></script>
+</body>
+</html>
