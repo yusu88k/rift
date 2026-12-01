@@ -2,6 +2,13 @@
 
 Tarayıcıda çalışan, hızlı ve bloklu bir arena FPS (veck.io tarzı). 5 harita, 10 silah, 4 mod (Herkes tek, Takım savaşı, Gun Game, Bölge), botlar, özel odalar, masaüstü + dokunmatik (telefon/tablet). Sunucu yoksa aynı oyun mantığı tarayıcının içinde botlarla çevrimdışı çalışır.
 
+![Lobi](docs/lobi.jpg)
+
+| | |
+|---|---|
+| ![CITADEL haritası](docs/oyun-citadel.jpg) | ![SKYLINE haritası](docs/oyun-skyline.jpg) |
+| ![Dolap ve kostümler](docs/dolap.jpg) | |
+
 ## Çalıştırma
 
 ```sh
